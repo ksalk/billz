@@ -27,7 +27,9 @@ cleanup() {
 
 trap cleanup EXIT INT TERM
 
-dotnet watch --project src/Billz.Api/Billz.Api.csproj run --launch-profile http &
+# dotnet watch reads the terminal for its hot-reload keys. As a background job
+# under `set -m`, that triggers SIGTTIN and suspends the API, so keep stdin null.
+dotnet watch --project src/Billz.Api/Billz.Api.csproj run --launch-profile http < /dev/null &
 api_pid=$!
 
 pnpm --dir frontend dev &
