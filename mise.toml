@@ -45,6 +45,13 @@ run = [
 description = "Build the Billz container image"
 run = "docker build -t ${BILLZ_IMAGE:-billz:local} ."
 
+[tasks.docker-publish]
+description = "Build and push the container image to BILLZ_REGISTRY"
+usage = '''
+arg "<tag>" help="Immutable version tag, e.g. 1.0.0"
+'''
+run = 'bash scripts/docker-publish.sh "$usage_tag"'
+
 [tasks."verify:docker"]
 description = "Build Compose from a clean state and smoke-test the container"
 run = "bash scripts/docker-smoke.sh"

@@ -92,6 +92,7 @@ Useful tasks:
 | `mise run build` | Build the SPA and publish the API |
 | `mise run verify` | Lint, test, build and end-to-end checks |
 | `mise run docker-build` | Build the container image |
+| `mise run docker-publish <tag>` | Build and push the image to `BILLZ_REGISTRY` |
 | `mise run verify:docker` | Clean-state Compose smoke test |
 | `mise run format` | Apply formatting |
 
@@ -110,6 +111,8 @@ These variables are consumed by the Docker Compose stack.
 | `BILLZ_ALLOWED_HOSTS` | Accepted HTTP Host values, semicolon-separated | `localhost;127.0.0.1;[::1]` |
 | `BILLZ_PORT` | Host port for Docker Compose | `8080` |
 | `BILLZ_IMAGE` | Image name/tag for Compose | `billz:local` |
+| `BILLZ_REGISTRY` | Registry host[:port] for `mise run docker-publish`; empty disables publishing | empty |
+| `BILLZ_PLATFORMS` | Platforms for `mise run docker-publish` | `linux/amd64` |
 | `BILLZ_VOLUME_NAME` | Docker volume for SQLite | `billz-data` |
 
 Copy `.env.example` to `.env` for local container use. Never commit `.env`.
@@ -172,17 +175,18 @@ docker run --rm \
 docker compose start billz
 ```
 
-To publish an image to a private registry:
+To publish an image to a private registry, set `BILLZ_REGISTRY` in `.env` or
+the environment, log in with `docker login <registry>`, then:
 
 ```bash
-docker build -t registry.example.com/team/billz:1.0.0 .
-docker push registry.example.com/team/billz:1.0.0
-# then set BILLZ_IMAGE in .env or the shell
+mise run docker-publish 1.0.0
+# then set BILLZ_IMAGE=registry.example.com/team/billz:1.0.0 in .env or the shell
 
-# or publish both supported architectures:
-docker buildx build --platform linux/amd64,linux/arm64 \
-  -t registry.example.com/team/billz:1.0.0 --push .
+# publish both supported architectures:
+BILLZ_PLATFORMS=linux/amd64,linux/arm64 mise run docker-publish 1.0.0
 ```
+
+The task refuses the mutable `latest` tag; use an immutable version tag.
 
 ## API
 
