@@ -6,12 +6,11 @@ import {
   resetOccurrence,
   saveOccurrence,
 } from "../api";
+import { MAX_AMOUNT_LENGTH } from "../lib/amounts";
 import { formatIsoDate, todayIso } from "../lib/dates";
-import { formatMinor, minorToInput, parseAmountToMinor } from "../lib/money";
 
 interface OccurrenceDialogProps {
   occurrence: Occurrence;
-  currency: string;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
   onSaveFailed?: () => void;
@@ -32,10 +31,7 @@ export function OccurrenceDialog(props: OccurrenceDialogProps) {
     props.occurrence.paidOn ?? todayIso(),
   );
   const [amount, setAmount] = createSignal(
-    minorToInput(
-      props.occurrence.amountPaidMinor ?? props.occurrence.amountMinor,
-      props.currency,
-    ),
+    props.occurrence.amountPaid ?? props.occurrence.amount ?? "",
   );
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
@@ -44,7 +40,7 @@ export function OccurrenceDialog(props: OccurrenceDialogProps) {
   );
   const generalErrors = () =>
     Object.entries(fieldErrors())
-      .filter(([field]) => field !== "paidOn" && field !== "amountMinor")
+      .filter(([field]) => field !== "paidOn" && field !== "amount")
       .flatMap(([, messages]) => messages);
 
   onMount(() => {
@@ -88,11 +84,13 @@ export function OccurrenceDialog(props: OccurrenceDialogProps) {
           return;
         }
 
-        const amountMinor = parseAmountToMinor(amount(), props.currency);
+        const trimmedAmount = amount().trim();
 
-        if (amountMinor === null) {
+        if (trimmedAmount.length > MAX_AMOUNT_LENGTH) {
           setFieldErrors({
-            amountMinor: ["Enter an amount with up to two decimals."],
+            amount: [
+              `Amount must be ${MAX_AMOUNT_LENGTH} characters or fewer.`,
+            ],
           });
           return;
         }
@@ -103,7 +101,9 @@ export function OccurrenceDialog(props: OccurrenceDialogProps) {
           {
             status: "paid",
             paidOn: paidOn(),
-            amountMinor,
+            // Send an explicit empty string when cleared so the server does
+            // not fall back to the bill amount.
+            amount: trimmedAmount,
           },
         );
       } else {
@@ -160,7 +160,7 @@ export function OccurrenceDialog(props: OccurrenceDialogProps) {
             <h2 id="occurrence-title">{props.occurrence.billName}</h2>
             <p class="muted">
               Due {formatIsoDate(props.occurrence.dueDate)} ·{" "}
-              {formatMinor(props.occurrence.amountMinor, props.currency)}
+              {props.occurrence.amount ?? "—"}
             </p>
           </div>
           <button
@@ -208,16 +208,18 @@ export function OccurrenceDialog(props: OccurrenceDialogProps) {
             </label>
 
             <label class="field">
-              <span>Amount paid</span>
+              <span>Amount paid (optional)</span>
               <input
                 type="text"
-                inputmode="decimal"
                 value={amount()}
+                maxlength={MAX_AMOUNT_LENGTH}
+                placeholder="about 2000 or ~1000"
                 onInput={(event) => setAmount(event.currentTarget.value)}
+                aria-invalid={fieldErrors().amount?.length ? "true" : undefined}
               />
-              <Show when={fieldErrors().amountMinor?.length}>
+              <Show when={fieldErrors().amount?.length}>
                 <span class="field-error" role="alert">
-                  {fieldErrors().amountMinor?.[0]}
+                  {fieldErrors().amount?.[0]}
                 </span>
               </Show>
             </label>

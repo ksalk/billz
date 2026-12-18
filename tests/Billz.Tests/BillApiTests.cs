@@ -31,7 +31,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
 
         var created = await ReadBillAsync(createResponse);
         Assert.Equal(name, created.Name);
-        Assert.Equal(350_000, created.AmountMinor);
+        Assert.Equal("about 3500", created.Amount);
         Assert.Equal("monthly", created.Frequency);
         Assert.Equal("2026-12-01", created.StartDate);
         Assert.Equal("2026-12-01", created.NextDue);
@@ -50,7 +50,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
         Assert.Contains(list, item => item.Id == created.Id);
 
         payload["name"] = $"{name} updated";
-        payload["amountMinor"] = 400_000L;
+        payload["amount"] = "~4000";
         payload["startDate"] = "2027-01-15";
 
         var updateResponse = await _client.PutAsync(
@@ -61,7 +61,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
 
         var updated = await ReadBillAsync(updateResponse);
         Assert.Equal($"{name} updated", updated.Name);
-        Assert.Equal(400_000, updated.AmountMinor);
+        Assert.Equal("~4000", updated.Amount);
         Assert.Equal("2027-01-15", updated.StartDate);
         Assert.Equal("2027-01-15", updated.NextDue);
 
@@ -80,6 +80,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
     {
         var payload = ValidPayload();
         payload["name"] = "  Netflix  ";
+        payload["amount"] = "  about 120  ";
         payload["category"] = "  Streaming  ";
         payload["notes"] = "   ";
 
@@ -88,6 +89,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
 
         var bill = await ReadBillAsync(response);
         Assert.Equal("Netflix", bill.Name);
+        Assert.Equal("about 120", bill.Amount);
         Assert.Equal("Streaming", bill.Category);
         Assert.Null(bill.Notes);
     }
@@ -117,8 +119,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
             { "name", "" },
             { "name", "   " },
             { "name", new string('x', 121) },
-            { "amountMinor", -1L },
-            { "amountMinor", 10_000_000_000L },
+            { "amount", new string('x', 101) },
             { "frequency", null },
             { "interval", 0 },
             { "interval", 61 },
@@ -131,18 +132,37 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
         };
 
     [Fact]
-    public async Task MissingAmountIsRejected()
+    public async Task MissingOrBlankAmountIsStoredAsNull()
+    {
+        var missing = ValidPayload();
+        missing.Remove("amount");
+        var missingBill = await ReadBillAsync(await PostBillAsync(missing));
+        Assert.Null(missingBill.Amount);
+
+        var blank = ValidPayload();
+        blank["name"] = $"Blank {Guid.NewGuid():N}";
+        blank["amount"] = "   ";
+        var blankBill = await ReadBillAsync(await PostBillAsync(blank));
+        Assert.Null(blankBill.Amount);
+    }
+
+    [Fact]
+    public async Task AmountCanBeClearedOnUpdate()
     {
         var payload = ValidPayload();
-        payload.Remove("amountMinor");
+        payload["name"] = $"Clear amount {Guid.NewGuid():N}";
+        payload["amount"] = "~1000";
+        var bill = await ReadBillAsync(await PostBillAsync(payload));
+        Assert.Equal("~1000", bill.Amount);
 
-        var response = await PostBillAsync(payload);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.True(
-            document.RootElement.GetProperty("errors").TryGetProperty("amountMinor", out _)
+        payload["amount"] = null;
+        var response = await _client.PutAsync(
+            $"/api/bills/{bill.Id}",
+            JsonContent.Create(payload, options: BillJson.Options)
         );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Null((await ReadBillAsync(response)).Amount);
     }
 
     [Theory]
@@ -355,7 +375,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
                 DueDate = dueDate,
                 Status = status,
                 PaidOn = paid ? dueDate : null,
-                AmountPaidMinor = paid ? 350_000 : null,
+                AmountPaid = paid ? "about 3500" : null,
                 CreatedAt = now,
                 UpdatedAt = now,
             }
@@ -367,7 +387,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
         new()
         {
             ["name"] = "Rent",
-            ["amountMinor"] = 350_000L,
+            ["amount"] = "about 3500",
             ["frequency"] = "monthly",
             ["interval"] = 1,
             ["startDate"] = "2026-12-01",
@@ -379,7 +399,7 @@ public class BillApiTests : IClassFixture<BillzWebApplicationFactory>
     private sealed record BillResponse(
         int Id,
         string Name,
-        long AmountMinor,
+        string? Amount,
         string Frequency,
         int Interval,
         string StartDate,

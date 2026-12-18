@@ -132,7 +132,13 @@ public static class OccurrenceEndpoints
         }
 
         var isPaid = string.Equals(status, "paid", StringComparison.OrdinalIgnoreCase);
-        long? amountPaid = isPaid ? request.AmountMinor ?? bill.AmountMinor : null;
+        var amountPaid = isPaid
+            ? (
+                request.Amount is null
+                    ? bill.Amount
+                    : BillValidation.NormalizeAmount(request.Amount)
+            )
+            : null;
         var now = DateTimeOffset.UtcNow;
 
         if (occurrence is not null)
@@ -228,13 +234,13 @@ public static class OccurrenceEndpoints
         BillOccurrence occurrence,
         bool isPaid,
         DateOnly? paidOn,
-        long? amountPaid,
+        string? amountPaid,
         DateTimeOffset now
     )
     {
         occurrence.Status = isPaid ? BillOccurrenceStatus.Paid : BillOccurrenceStatus.Skipped;
         occurrence.PaidOn = isPaid ? paidOn : null;
-        occurrence.AmountPaidMinor = isPaid ? amountPaid : null;
+        occurrence.AmountPaid = isPaid ? amountPaid : null;
         occurrence.UpdatedAt = now;
     }
 
@@ -326,13 +332,15 @@ public static class OccurrenceEndpoints
                 Add("paidOn", "Paid date must be between 1900-01-01 and 2100-12-31.");
             }
 
-            var amount = request.AmountMinor ?? bill.AmountMinor;
-            if (amount is < 0 or > BillValidation.MaxAmountMinor)
+            if (!BillValidation.IsValidAmount(BillValidation.NormalizeAmount(request.Amount)))
             {
-                Add("amountMinor", "Amount is outside the supported range.");
+                Add(
+                    "amount",
+                    $"Amount must be {BillValidation.MaxAmountLength} characters or fewer."
+                );
             }
         }
-        else if (isSkipped && (request.PaidOn is not null || request.AmountMinor is not null))
+        else if (isSkipped && (request.PaidOn is not null || request.Amount is not null))
         {
             Add("status", "Skipped occurrences must not include paid date or amount.");
         }

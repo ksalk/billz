@@ -1,12 +1,10 @@
 import { For, Show } from "solid-js";
 import type { Bill } from "../api";
 import { formatIsoDate } from "../lib/dates";
-import { formatMinor } from "../lib/money";
 import { scheduleSummary } from "../lib/schedule";
 
 interface BillTableProps {
   bills: Bill[];
-  currency: string;
   today: string;
   onEdit: (bill: Bill) => void;
   onDelete: (bill: Bill) => void;
@@ -40,7 +38,12 @@ export function BillTable(props: BillTableProps) {
                 <span class="bill-name">{bill.name}</span>
               </td>
               <td data-label="Amount" class="numeric">
-                {formatMinor(bill.amountMinor, props.currency)}
+                <Show
+                  when={bill.amount}
+                  fallback={<span class="muted">—</span>}
+                >
+                  {bill.amount}
+                </Show>
               </td>
               <td data-label="Schedule">
                 <span class="schedule-text">{scheduleSummary(bill)}</span>

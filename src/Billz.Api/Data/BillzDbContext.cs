@@ -30,8 +30,8 @@ public sealed class BillzDbContext(DbContextOptions<BillzDbContext> options)
             bill.ToTable("bills", table =>
             {
                 table.HasCheckConstraint(
-                    "ck_bills_amount_minor",
-                    "amount_minor >= 0 AND amount_minor <= 9999999999"
+                    "ck_bills_amount",
+                    "amount IS NULL OR (length(trim(amount, char(9) || char(10) || char(13) || ' ')) > 0 AND length(amount) <= 100)"
                 );
                 table.HasCheckConstraint(
                     "ck_bills_interval",
@@ -62,7 +62,7 @@ public sealed class BillzDbContext(DbContextOptions<BillzDbContext> options)
             bill.HasKey(x => x.Id);
             bill.Property(x => x.Id).HasColumnName("id");
             bill.Property(x => x.Name).HasColumnName("name").IsRequired().HasMaxLength(120);
-            bill.Property(x => x.AmountMinor).HasColumnName("amount_minor").IsRequired();
+            bill.Property(x => x.Amount).HasColumnName("amount").HasMaxLength(100);
             bill.Property(x => x.Frequency)
                 .HasColumnName("frequency")
                 .HasConversion(frequencyConverter)
@@ -100,12 +100,12 @@ public sealed class BillzDbContext(DbContextOptions<BillzDbContext> options)
                     );
                     table.HasCheckConstraint(
                         "ck_bill_occurrences_paid_fields",
-                        "(status = 'paid' AND paid_on IS NOT NULL AND amount_paid_minor IS NOT NULL) "
-                            + "OR (status = 'skipped' AND paid_on IS NULL AND amount_paid_minor IS NULL)"
+                        "(status = 'paid' AND paid_on IS NOT NULL) "
+                            + "OR (status = 'skipped' AND paid_on IS NULL AND amount_paid IS NULL)"
                     );
                     table.HasCheckConstraint(
-                        "ck_bill_occurrences_amount_paid_minor",
-                        "amount_paid_minor IS NULL OR (amount_paid_minor >= 0 AND amount_paid_minor <= 9999999999)"
+                        "ck_bill_occurrences_amount_paid",
+                        "amount_paid IS NULL OR (length(trim(amount_paid, char(9) || char(10) || char(13) || ' ')) > 0 AND length(amount_paid) <= 100)"
                     );
                 }
             );
@@ -119,7 +119,9 @@ public sealed class BillzDbContext(DbContextOptions<BillzDbContext> options)
                 .HasMaxLength(16)
                 .IsRequired();
             occurrence.Property(x => x.PaidOn).HasColumnName("paid_on");
-            occurrence.Property(x => x.AmountPaidMinor).HasColumnName("amount_paid_minor");
+            occurrence.Property(x => x.AmountPaid)
+                .HasColumnName("amount_paid")
+                .HasMaxLength(100);
             occurrence.Property(x => x.CreatedAt)
                 .HasColumnName("created_at")
                 .HasConversion(timestampConverter)

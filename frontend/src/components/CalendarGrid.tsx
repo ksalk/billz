@@ -7,13 +7,11 @@ import {
   monthLabel,
   weekdayLabels,
 } from "../lib/dates";
-import { formatMinor } from "../lib/money";
 
 interface CalendarGridProps {
   month: Date;
   today: string;
   occurrences: Occurrence[];
-  currency: string;
   busyKey: string | null;
   locked: boolean;
   onSetStatus: (occurrence: Occurrence, status: OccurrenceStatus) => void;
@@ -194,20 +192,17 @@ export function CalendarGrid(props: CalendarGridProps) {
                         >
                           <legend class="sr-only">{`${
                             occurrence().billName
-                          }, ${formatMinor(
-                            occurrence().amountMinor,
-                            props.currency,
-                          )}, ${tileStatusLabel(status())}`}</legend>
+                          }, ${occurrence().amount ?? "no amount"}, ${tileStatusLabel(status())}`}</legend>
                           <div class="tile-main">
                             <span class="tile-dot" aria-hidden="true" />
                             <span class="tile-name">
                               {occurrence().billName}
                             </span>
-                            <span class="tile-amount">
-                              {formatMinor(
-                                occurrence().amountMinor,
-                                props.currency,
-                              )}
+                            <span
+                              class="tile-amount"
+                              classList={{ muted: !occurrence().amount }}
+                            >
+                              {occurrence().amount ?? "—"}
                             </span>
                           </div>
 

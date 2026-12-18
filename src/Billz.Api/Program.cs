@@ -166,7 +166,7 @@ app.Logger.LogWarning(
     "Authentication is disabled. Run Billz only on a trusted private network."
 );
 
-await app.MigrateBillzDatabaseAsync();
+await app.MigrateBillzDatabaseAsync(currency);
 
 app.Run();
 

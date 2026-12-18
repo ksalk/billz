@@ -100,7 +100,7 @@ public static class BillEndpoints
         var bill = new Bill
         {
             Name = request.Name!.Trim(),
-            AmountMinor = request.AmountMinor!.Value,
+            Amount = BillValidation.NormalizeAmount(request.Amount),
             Frequency = frequency,
             Interval = request.Interval!.Value,
             StartDate = request.StartDate!.Value,
@@ -145,7 +145,7 @@ public static class BillEndpoints
 
         BillValidation.TryParseFrequency(request.Frequency, out var frequency);
         bill.Name = request.Name!.Trim();
-        bill.AmountMinor = request.AmountMinor!.Value;
+        bill.Amount = BillValidation.NormalizeAmount(request.Amount);
         bill.Frequency = frequency;
         bill.Interval = request.Interval!.Value;
         bill.StartDate = request.StartDate!.Value;

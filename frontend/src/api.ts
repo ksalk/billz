@@ -8,7 +8,7 @@ export interface Config {
 export interface Bill {
   id: number;
   name: string;
-  amountMinor: number;
+  amount: string | null;
   frequency: BillFrequency;
   interval: number;
   startDate: string;
@@ -22,7 +22,7 @@ export interface Bill {
 
 export interface BillInput {
   name: string;
-  amountMinor: number;
+  amount: string | null;
   frequency: BillFrequency;
   interval: number;
   startDate: string;
@@ -34,18 +34,18 @@ export interface BillInput {
 export interface Occurrence {
   billId: number;
   billName: string;
-  amountMinor: number;
+  amount: string | null;
   dueDate: string;
   status: OccurrenceStatus;
   paidOn: string | null;
-  amountPaidMinor: number | null;
+  amountPaid: string | null;
   category: string | null;
 }
 
 export interface SaveOccurrenceInput {
   status: "paid" | "skipped";
   paidOn?: string;
-  amountMinor?: number;
+  amount?: string | null;
 }
 
 interface ProblemDetails {

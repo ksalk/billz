@@ -33,7 +33,7 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         );
         Assert.All(forBill, item => Assert.Equal("pending", item.Status));
         Assert.All(forBill, item => Assert.Equal(bill.Name, item.BillName));
-        Assert.All(forBill, item => Assert.Equal(350_000, item.AmountMinor));
+        Assert.All(forBill, item => Assert.Equal("about 3500", item.Amount));
     }
 
     [Fact]
@@ -65,19 +65,19 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var response = await SaveOccurrenceAsync(
             bill.Id,
             "2026-12-01",
-            new { status = " paid ", paidOn = "2026-12-02", amountMinor = 340_000L }
+            new { status = " paid ", paidOn = "2026-12-02", amount = " ~3400 " }
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var occurrence = await ReadOccurrenceAsync(response);
         Assert.Equal("paid", occurrence.Status);
         Assert.Equal("2026-12-02", occurrence.PaidOn);
-        Assert.Equal(340_000, occurrence.AmountPaidMinor);
+        Assert.Equal("~3400", occurrence.AmountPaid);
 
         var list = await GetOccurrencesAsync("2026-12-01", "2026-12-01");
         var stored = Assert.Single(list, item => item.BillId == bill.Id);
         Assert.Equal("paid", stored.Status);
-        Assert.Equal(340_000, stored.AmountPaidMinor);
+        Assert.Equal("~3400", stored.AmountPaid);
 
         var billResponse = await _client.GetAsync($"/api/bills/{bill.Id}");
         var updatedBill = await billResponse.Content.ReadFromJsonAsync<BillResponse>(
@@ -99,7 +99,40 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         );
 
         var occurrence = await ReadOccurrenceAsync(response);
-        Assert.Equal(350_000, occurrence.AmountPaidMinor);
+        Assert.Equal("about 3500", occurrence.AmountPaid);
+    }
+
+    [Fact]
+    public async Task ExplicitBlankPaidAmountClearsTheValue()
+    {
+        var bill = await CreateBillAsync("Clear paid amount", "monthly", "2026-12-01");
+
+        var response = await SaveOccurrenceAsync(
+            bill.Id,
+            "2026-12-01",
+            new { status = "paid", paidOn = "2026-12-01", amount = "   " }
+        );
+
+        var occurrence = await ReadOccurrenceAsync(response);
+        Assert.Equal("paid", occurrence.Status);
+        Assert.Null(occurrence.AmountPaid);
+    }
+
+    [Fact]
+    public async Task PaidOccurrenceWithoutAnyAmountIsAllowed()
+    {
+        var bill = await CreateBillAsyncWithoutAmountAsync("No amount", "monthly", "2026-12-01");
+
+        var response = await SaveOccurrenceAsync(
+            bill.Id,
+            "2026-12-01",
+            new { status = "paid", paidOn = "2026-12-01" }
+        );
+
+        var occurrence = await ReadOccurrenceAsync(response);
+        Assert.Equal("paid", occurrence.Status);
+        Assert.Null(occurrence.Amount);
+        Assert.Null(occurrence.AmountPaid);
     }
 
     [Fact]
@@ -116,7 +149,7 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var occurrence = await ReadOccurrenceAsync(response);
         Assert.Equal("skipped", occurrence.Status);
         Assert.Null(occurrence.PaidOn);
-        Assert.Null(occurrence.AmountPaidMinor);
+        Assert.Null(occurrence.AmountPaid);
 
         var billResponse = await _client.GetAsync($"/api/bills/{bill.Id}");
         var updatedBill = await billResponse.Content.ReadFromJsonAsync<BillResponse>(
@@ -134,7 +167,7 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         await SaveOccurrenceAsync(
             bill.Id,
             "2026-12-01",
-            new { status = "paid", paidOn = "2026-12-02", amountMinor = 340_000L }
+            new { status = "paid", paidOn = "2026-12-02", amount = "~3400" }
         );
         var response = await SaveOccurrenceAsync(
             bill.Id,
@@ -145,7 +178,7 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var occurrence = await ReadOccurrenceAsync(response);
         Assert.Equal("skipped", occurrence.Status);
         Assert.Null(occurrence.PaidOn);
-        Assert.Null(occurrence.AmountPaidMinor);
+        Assert.Null(occurrence.AmountPaid);
     }
 
     [Fact]
@@ -198,18 +231,18 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         await SaveOccurrenceAsync(
             bill.Id,
             "2026-12-01",
-            new { status = "paid", paidOn = "2026-12-02", amountMinor = 340_000L }
+            new { status = "paid", paidOn = "2026-12-02", amount = "~3400" }
         );
         await SaveOccurrenceAsync(
             bill.Id,
             "2026-12-01",
-            new { status = "paid", paidOn = "2026-12-03", amountMinor = 330_000L }
+            new { status = "paid", paidOn = "2026-12-03", amount = "~3300" }
         );
 
         var occurrences = await GetOccurrencesAsync("2026-12-01", "2026-12-01");
         var stored = Assert.Single(occurrences, item => item.BillId == bill.Id);
         Assert.Equal("2026-12-03", stored.PaidOn);
-        Assert.Equal(330_000, stored.AmountPaidMinor);
+        Assert.Equal("~3300", stored.AmountPaid);
     }
 
     [Fact]
@@ -258,7 +291,7 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var update = new
         {
             name = bill.Name,
-            amountMinor = 350_000L,
+            amount = "about 3500",
             frequency = "monthly",
             interval = 1,
             startDate = "2027-01-01",
@@ -280,12 +313,12 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var remark = await SaveOccurrenceAsync(
             bill.Id,
             "2026-12-01",
-            new { status = "paid", paidOn = "2026-12-03", amountMinor = 12_300L }
+            new { status = "paid", paidOn = "2026-12-03", amount = "~123" }
         );
         Assert.Equal(HttpStatusCode.OK, remark.StatusCode);
         var remarkBody = await ReadOccurrenceAsync(remark);
         Assert.Equal("2026-12-03", remarkBody.PaidOn);
-        Assert.Equal(12_300, remarkBody.AmountPaidMinor);
+        Assert.Equal("~123", remarkBody.AmountPaid);
 
         var reset = await _client.DeleteAsync(
             $"/api/bills/{bill.Id}/occurrences/2026-12-01"
@@ -352,7 +385,7 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var badAmount = await SaveOccurrenceAsync(
             bill.Id,
             "2026-12-01",
-            new { status = "paid", paidOn = "2026-12-01", amountMinor = -1L }
+            new { status = "paid", paidOn = "2026-12-01", amount = new string('x', 101) }
         );
         Assert.Equal(HttpStatusCode.BadRequest, badAmount.StatusCode);
     }
@@ -441,11 +474,40 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
         var payload = new
         {
             name = $"{name} {Guid.NewGuid():N}",
-            amountMinor = 350_000L,
+            amount = "about 3500",
             frequency,
             interval = 1,
             startDate,
             endDate,
+            category = "Test",
+            notes = (string?)null,
+        };
+
+        var response = await _client.PostAsync(
+            "/api/bills",
+            JsonContent.Create(payload, options: BillJson.Options)
+        );
+        response.EnsureSuccessStatusCode();
+
+        var bill = await response.Content.ReadFromJsonAsync<BillResponse>(BillJson.Options);
+        Assert.NotNull(bill);
+        return bill;
+    }
+
+    private async Task<BillResponse> CreateBillAsyncWithoutAmountAsync(
+        string name,
+        string frequency,
+        string startDate
+    )
+    {
+        var payload = new
+        {
+            name = $"{name} {Guid.NewGuid():N}",
+            amount = (string?)null,
+            frequency,
+            interval = 1,
+            startDate,
+            endDate = (string?)null,
             category = "Test",
             notes = (string?)null,
         };
@@ -500,11 +562,11 @@ public class OccurrenceApiTests : IClassFixture<BillzWebApplicationFactory>
     private sealed record OccurrenceResponse(
         int BillId,
         string BillName,
-        long AmountMinor,
+        string? Amount,
         string DueDate,
         string Status,
         string? PaidOn,
-        long? AmountPaidMinor,
+        string? AmountPaid,
         string? Category
     );
 }

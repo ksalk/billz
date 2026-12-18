@@ -75,7 +75,7 @@ public static class DatabaseExtensions
         return services;
     }
 
-    public static async Task MigrateBillzDatabaseAsync(this WebApplication app)
+    public static async Task MigrateBillzDatabaseAsync(this WebApplication app, string currency)
     {
         await using var scope = app.Services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<BillzDbContext>();
@@ -89,6 +89,7 @@ public static class DatabaseExtensions
 
         using var migrationLock = await AcquireMigrationLockAsync(databasePath);
 
+        await LegacyAmountMigration.PrepareBackfillAsync(database, currency);
         await database.Database.MigrateAsync();
         await database.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
 

@@ -6,11 +6,11 @@ import { DayDialog } from "./DayDialog";
 const occurrence: Occurrence = {
   billId: 7,
   billName: "Rent",
-  amountMinor: 350_000,
+  amount: "about 3500",
   dueDate: "2026-12-01",
   status: "pending",
   paidOn: null,
-  amountPaidMinor: null,
+  amountPaid: null,
   category: "Home",
 };
 
@@ -37,7 +37,6 @@ function renderDialog(
       date={new Date(2026, 11, 1)}
       today="2026-12-19"
       occurrences={[item]}
-      currency="PLN"
       busyKey={null}
       locked={options.locked ?? false}
       actionError={options.actionError ?? null}

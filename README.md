@@ -20,11 +20,15 @@ what was actually paid or skipped.
   shorter months, including leap-year February.
 - Mark an occurrence paid or skipped directly from its calendar tile on larger
   screens, or from the day list on phones. Quick actions record today's date and
-  the current bill amount; click the active Paid or Skipped action again to
-  return a handled occurrence to pending. Use Details in the day list to change
-  the paid date or amount. Payment history stays visible after a schedule edit.
+  copy the current bill amount text; click the active Paid or Skipped action
+  again to return a handled occurrence to pending. Use Details in the day list
+  to change the paid date or edit or clear the paid amount. Payment history
+  stays visible after a schedule edit.
+- Optional free-text amount per bill and per paid occurrence, such as
+  `about 2000` or `~1000`; amounts are optional and shown exactly as entered.
 - Optional category and free-text notes per bill.
-- Single currency configured for the deployment, with locale-aware formatting.
+- Optional currency setting used to convert legacy numeric amounts during the
+  upgrade to free-text amounts.
 - One SQLite database file and one container; no external services or background
   jobs.
 
@@ -42,8 +46,8 @@ occurrences are computed on demand from each bill's schedule and sparse
 payment rows; there are no scheduled jobs, pollers, or caches.
 
 Dates are date-only values. The browser supplies its local "today" for overdue
-display, and the server does not depend on a timezone. Money is stored as integer
-minor units.
+display, and the server does not depend on a timezone. Amounts are optional
+free-text strings rather than numeric values.
 
 ## Quick start with Docker
 
@@ -80,7 +84,8 @@ mise run dev
 The API listens on `http://localhost:5080`; the Vite dev server runs on
 `http://localhost:5173` and proxies `/api` to the API. Development uses the
 `PLN` currency from `src/Billz.Api/appsettings.Development.json`; override it
-with `Billz__Currency` if needed.
+with `Billz__Currency` if needed. Currency affects only legacy amount conversion
+during database upgrade.
 
 Useful tasks:
 
@@ -106,7 +111,7 @@ These variables are consumed by the Docker Compose stack.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `BILLZ_CURRENCY` | ISO 4217 currency code | required |
+| `BILLZ_CURRENCY` | ISO 4217 currency code for legacy amount conversion | required |
 | `BILLZ_BIND` | Host interface for the published port | `127.0.0.1` |
 | `BILLZ_ALLOWED_HOSTS` | Accepted HTTP Host values, semicolon-separated | `localhost;127.0.0.1;[::1]` |
 | `BILLZ_PORT` | Host port for Docker Compose | `8080` |
@@ -245,7 +250,8 @@ image. Dependabot checks NuGet, pnpm, Docker base images, and GitHub Actions.
   -f billz` shows startup and request problems. The health endpoint is
   `http://localhost:8080/api/health`.
 - **Container restarts immediately:** check that `BILLZ_CURRENCY` is a
-  three-letter code and that the SQLite volume is writable by UID 1654.
+  three-letter code for legacy amount conversion and that the SQLite volume is
+  writable by UID 1654.
 - **Port already in use:** change `BILLZ_PORT` in `.env` and restart Compose.
 - **Lost access after an upgrade:** keep the named volume; removing it during
   cleanup deletes the database. Restore a backup into a clean volume.
@@ -261,7 +267,7 @@ image. Dependabot checks NuGet, pnpm, Docker base images, and GitHub Actions.
 - No authentication, multi-user ownership, or remote access story.
 - No reminders, notifications, email, or push.
 - No bank integrations or automatic payment execution.
-- One currency per deployment.
+- One currency per deployment (used to migrate legacy numeric amounts).
 - One SQLite writer/instance; no horizontal scaling.
 - Semi-monthly schedules (for example the 1st and 15th) are represented as two
   bills.

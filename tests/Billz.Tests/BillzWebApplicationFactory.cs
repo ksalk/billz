@@ -13,7 +13,7 @@ public sealed class BillzWebApplicationFactory : WebApplicationFactory<Program>
 {
     public string? WebRoot { get; init; }
 
-    public string DatabasePath { get; } = Path.Combine(
+    public string DatabasePath { get; init; } = Path.Combine(
         Path.GetTempPath(),
         $"billz-tests-{Guid.NewGuid():N}",
         "billz.db"

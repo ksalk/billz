@@ -4,10 +4,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Dates are ISO-8601 and currency formatting is frontend-only; this keeps
-         the runtime image free of ICU dependencies. -->
+    <!-- Dates are ISO-8601 and legacy currency conversion uses explicit digit
+         tables; this keeps the runtime image free of ICU dependencies. -->
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Billz.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.1">

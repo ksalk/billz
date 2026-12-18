@@ -19,11 +19,11 @@ vi.mock("../api", async (importOriginal) => {
 const baseOccurrence: Occurrence = {
   billId: 1,
   billName: "Rent",
-  amountMinor: 350_000,
+  amount: "about 3500",
   dueDate: "2026-11-30",
   status: "pending",
   paidOn: null,
-  amountPaidMinor: null,
+  amountPaid: null,
   category: "Home",
 };
 
@@ -54,7 +54,7 @@ describe("CalendarPage payment actions", () => {
         ...current,
         status: "pending",
         paidOn: null,
-        amountPaidMinor: null,
+        amountPaid: null,
       };
     });
     vi.mocked(api.saveOccurrence).mockImplementation(
@@ -63,10 +63,8 @@ describe("CalendarPage payment actions", () => {
           ...current,
           status: input.status,
           paidOn: input.paidOn ?? null,
-          amountPaidMinor:
-            input.status === "paid"
-              ? (input.amountMinor ?? current.amountMinor)
-              : null,
+          amountPaid:
+            input.status === "paid" ? (input.amount ?? current.amount) : null,
         };
 
         return current;
@@ -107,7 +105,7 @@ describe("CalendarPage payment actions", () => {
       ...baseOccurrence,
       status: "paid",
       paidOn: "2026-11-19",
-      amountPaidMinor: 350_000,
+      amountPaid: "about 3500",
     };
 
     renderPage();
@@ -138,7 +136,7 @@ describe("CalendarPage payment actions", () => {
       ...baseOccurrence,
       status: "paid",
       paidOn: "2026-11-19",
-      amountPaidMinor: 350_000,
+      amountPaid: "about 3500",
     };
 
     renderPage();

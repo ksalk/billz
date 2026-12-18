@@ -45,7 +45,7 @@ echo "Non-root uid: $uid"
 create_response="$(
   curl -fsS -X POST \
     -H 'Content-Type: application/json' \
-    --data '{"name":"Smoke bill","amountMinor":12345,"frequency":"monthly","interval":1,"startDate":"2026-12-01","endDate":null,"category":null,"notes":null}' \
+    --data '{"name":"Smoke bill","amount":"about 123","frequency":"monthly","interval":1,"startDate":"2026-12-01","endDate":null,"category":null,"notes":null}' \
     "$base_url/api/bills"
 )"
 bill_id="$(printf '%s' "$create_response" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"

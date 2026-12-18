@@ -7,8 +7,8 @@ import {
   createBill,
   updateBill,
 } from "../api";
+import { MAX_AMOUNT_LENGTH } from "../lib/amounts";
 import { todayIso } from "../lib/dates";
-import { minorToInput, parseAmountToMinor } from "../lib/money";
 import {
   CUSTOM_PRESET,
   FREQUENCY_PRESETS,
@@ -20,7 +20,6 @@ import { scheduleSummary } from "../lib/schedule";
 interface BillFormDialogProps {
   bill: Bill | null;
   initialDate?: string;
-  currency: string;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -36,9 +35,7 @@ export function BillFormDialog(props: BillFormDialogProps) {
   let dialog: HTMLDialogElement | undefined;
   const editing = () => props.bill !== null;
   const [name, setName] = createSignal(props.bill?.name ?? "");
-  const [amount, setAmount] = createSignal(
-    props.bill ? minorToInput(props.bill.amountMinor, props.currency) : "",
-  );
+  const [amount, setAmount] = createSignal(props.bill?.amount ?? "");
   const [preset, setPreset] = createSignal(
     props.bill
       ? presetFor(props.bill.frequency, props.bill.interval)
@@ -126,7 +123,7 @@ export function BillFormDialog(props: BillFormDialogProps) {
 
     const errors: Record<string, string[]> = {};
     const trimmedName = name().trim();
-    const amountMinor = parseAmountToMinor(amount(), props.currency);
+    const trimmedAmount = amount().trim();
     const intervalValue = Number(interval());
     const trimmedCategory = category().trim();
     const trimmedNotes = notes().trim();
@@ -137,8 +134,10 @@ export function BillFormDialog(props: BillFormDialogProps) {
       errors.name = ["Name must be 120 characters or fewer."];
     }
 
-    if (amountMinor === null) {
-      errors.amountMinor = ["Enter a valid amount within the supported range."];
+    if (trimmedAmount.length > MAX_AMOUNT_LENGTH) {
+      errors.amount = [
+        `Amount must be ${MAX_AMOUNT_LENGTH} characters or fewer.`,
+      ];
     }
 
     if (
@@ -165,14 +164,14 @@ export function BillFormDialog(props: BillFormDialogProps) {
       errors.notes = ["Notes must be 2000 characters or fewer."];
     }
 
-    if (Object.keys(errors).length > 0 || amountMinor === null) {
+    if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
 
     const input: BillInput = {
       name: trimmedName,
-      amountMinor,
+      amount: trimmedAmount || null,
       frequency: frequency(),
       interval: intervalValue,
       startDate: startDate(),
@@ -209,7 +208,7 @@ export function BillFormDialog(props: BillFormDialogProps) {
         ([field]) =>
           ![
             "name",
-            "amountMinor",
+            "amount",
             "interval",
             "startDate",
             "endDate",
@@ -278,23 +277,19 @@ export function BillFormDialog(props: BillFormDialogProps) {
           </label>
 
           <label class="field">
-            <span>Amount ({props.currency})</span>
+            <span>Amount (optional)</span>
             <input
               type="text"
-              inputmode="decimal"
               value={amount()}
-              placeholder="0.00"
+              maxlength={MAX_AMOUNT_LENGTH}
+              placeholder="about 2000 or ~1000"
               onInput={(event) => setAmount(event.currentTarget.value)}
-              aria-invalid={hasError("amountMinor") ? "true" : undefined}
-              aria-describedby={describedBy("amountMinor")}
+              aria-invalid={hasError("amount") ? "true" : undefined}
+              aria-describedby={describedBy("amount")}
             />
-            <Show when={fieldErrors().amountMinor?.[0]}>
-              <span
-                class="field-error"
-                role="alert"
-                id={errorId("amountMinor")}
-              >
-                {fieldErrors().amountMinor?.[0]}
+            <Show when={fieldErrors().amount?.[0]}>
+              <span class="field-error" role="alert" id={errorId("amount")}>
+                {fieldErrors().amount?.[0]}
               </span>
             </Show>
           </label>

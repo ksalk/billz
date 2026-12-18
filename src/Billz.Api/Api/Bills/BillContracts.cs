@@ -6,7 +6,7 @@ namespace Billz.Api.Api.Bills;
 
 public sealed record SaveBillRequest(
     string? Name,
-    long? AmountMinor,
+    string? Amount,
     string? Frequency,
     int? Interval,
     DateOnly? StartDate,
@@ -18,7 +18,7 @@ public sealed record SaveBillRequest(
 public sealed record BillDto(
     int Id,
     string Name,
-    long AmountMinor,
+    string? Amount,
     BillFrequency Frequency,
     int Interval,
     DateOnly StartDate,
@@ -34,7 +34,7 @@ public sealed record BillDto(
         new(
             bill.Id,
             bill.Name,
-            bill.AmountMinor,
+            bill.Amount,
             bill.Frequency,
             bill.Interval,
             bill.StartDate,

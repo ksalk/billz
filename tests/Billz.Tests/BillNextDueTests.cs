@@ -12,7 +12,7 @@ public class BillNextDueTests
         var bill = new Bill
         {
             Name = "Weekly",
-            AmountMinor = 100,
+            Amount = "about 1",
             Frequency = BillFrequency.Weekly,
             Interval = 1,
             StartDate = start,

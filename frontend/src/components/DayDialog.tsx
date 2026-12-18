@@ -1,7 +1,6 @@
 import { Index, onCleanup, onMount, Show } from "solid-js";
 import type { Occurrence, OccurrenceStatus } from "../api";
 import { formatIsoDate, isoDate } from "../lib/dates";
-import { formatMinor } from "../lib/money";
 import {
   occurrenceActionLabel,
   occurrenceTileStatus,
@@ -13,7 +12,6 @@ interface DayDialogProps {
   date: Date;
   today: string;
   occurrences: Occurrence[];
-  currency: string;
   busyKey: string | null;
   locked: boolean;
   actionError: string | null;
@@ -149,9 +147,7 @@ export function DayDialog(props: DayDialogProps) {
                     />
                     <span class="day-list-main">
                       <span class="day-list-name">{occurrence().billName}</span>
-                      <span class="muted">
-                        {formatMinor(occurrence().amountMinor, props.currency)}
-                      </span>
+                      <span class="muted">{occurrence().amount ?? "—"}</span>
                     </span>
                     <span class="status-pill">{tileStatusLabel(status())}</span>
                     <div class="day-list-actions">

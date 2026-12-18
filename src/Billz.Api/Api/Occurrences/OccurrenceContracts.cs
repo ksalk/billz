@@ -5,7 +5,7 @@ namespace Billz.Api.Api.Occurrences;
 public sealed record SaveOccurrenceRequest(
     string? Status,
     DateOnly? PaidOn,
-    long? AmountMinor
+    string? Amount
 );
 
 public enum OccurrenceDisplayStatus
@@ -18,11 +18,11 @@ public enum OccurrenceDisplayStatus
 public sealed record OccurrenceDto(
     int BillId,
     string BillName,
-    long AmountMinor,
+    string? Amount,
     DateOnly DueDate,
     OccurrenceDisplayStatus Status,
     DateOnly? PaidOn,
-    long? AmountPaidMinor,
+    string? AmountPaid,
     string? Category
 )
 {
@@ -38,11 +38,11 @@ public sealed record OccurrenceDto(
         return new OccurrenceDto(
             bill.Id,
             bill.Name,
-            bill.AmountMinor,
+            bill.Amount,
             dueDate,
             status,
             occurrence?.PaidOn,
-            occurrence?.AmountPaidMinor,
+            occurrence?.AmountPaid,
             bill.Category
         );
     }

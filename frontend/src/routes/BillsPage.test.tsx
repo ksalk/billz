@@ -23,7 +23,7 @@ const bills: Bill[] = [
   {
     id: 1,
     name: "Rent",
-    amountMinor: 350_000,
+    amount: "about 3500",
     frequency: "monthly",
     interval: 1,
     startDate: "2026-12-01",
@@ -37,7 +37,7 @@ const bills: Bill[] = [
   {
     id: 2,
     name: "Gym",
-    amountMinor: 9900,
+    amount: null,
     frequency: "monthly",
     interval: 3,
     startDate: "2026-12-10",
@@ -77,6 +77,8 @@ describe("BillsPage", () => {
     expect(screen.getByRole("columnheader", { name: "Schedule" })).toBeTruthy();
     expect(screen.getByText("Monthly on the 1st")).toBeTruthy();
     expect(screen.getByText("Quarterly on the 10th")).toBeTruthy();
+    expect(screen.getByText("about 3500")).toBeTruthy();
+    expect(screen.getAllByText("—")).toHaveLength(1);
     expect(screen.getByText("Home")).toBeTruthy();
     expect(screen.getAllByText("Overdue")).toHaveLength(1);
   });

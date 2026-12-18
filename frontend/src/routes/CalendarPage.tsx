@@ -232,120 +232,106 @@ export default function CalendarPage() {
           when={config()}
           fallback={<p class="loading-state">Loading calendar…</p>}
         >
-          {(loadedConfig) => (
-            <>
-              <Show when={occurrences.loading && currentItems()}>
-                <p class="muted" aria-live="polite">
-                  Updating payments…
-                </p>
-              </Show>
+          <Show when={occurrences.loading && currentItems()}>
+            <p class="muted" aria-live="polite">
+              Updating payments…
+            </p>
+          </Show>
 
-              <Show
-                when={currentItems()}
-                fallback={<p class="loading-state">Loading payments…</p>}
-              >
-                {(items) => (
-                  <CalendarGrid
-                    month={month()}
-                    today={today()}
-                    occurrences={items()}
-                    currency={loadedConfig().currency}
-                    busyKey={actionKey()}
-                    locked={locked()}
-                    onSetStatus={(occurrence, status) => {
-                      void setOccurrenceStatus(occurrence, status);
-                    }}
-                    onSelectDay={openDay}
-                    onAddForDay={addForDay}
-                  />
-                )}
-              </Show>
+          <Show
+            when={currentItems()}
+            fallback={<p class="loading-state">Loading payments…</p>}
+          >
+            {(items) => (
+              <CalendarGrid
+                month={month()}
+                today={today()}
+                occurrences={items()}
+                busyKey={actionKey()}
+                locked={locked()}
+                onSetStatus={(occurrence, status) => {
+                  void setOccurrenceStatus(occurrence, status);
+                }}
+                onSelectDay={openDay}
+                onAddForDay={addForDay}
+              />
+            )}
+          </Show>
 
-              <Show when={currentItems()?.length === 0}>
-                <p class="empty-inline">
-                  Nothing is due in this view.{" "}
-                  <A href={`/bills?new=${today()}`}>Add a bill</A> to get
-                  started.
-                </p>
-              </Show>
+          <Show when={currentItems()?.length === 0}>
+            <p class="empty-inline">
+              Nothing is due in this view.{" "}
+              <A href={`/bills?new=${today()}`}>Add a bill</A> to get started.
+            </p>
+          </Show>
 
-              <Show when={selectedDay()} keyed>
-                {(day) => (
-                  <DayDialog
-                    date={day}
-                    today={today()}
-                    occurrences={occurrencesForDay(day)}
-                    currency={loadedConfig().currency}
-                    busyKey={actionKey()}
-                    locked={locked()}
-                    actionError={actionError()}
-                    actionNotice={actionNotice()}
-                    onDismissError={() => setActionError(null)}
-                    onClose={() => {
-                      setSelectedDay(null);
-                      setActionNotice("");
-                    }}
-                    onSetStatus={(occurrence, status) => {
-                      void setOccurrenceStatus(occurrence, status);
-                    }}
-                    onShowDetails={setSelectedOccurrence}
-                    onAdd={() => {
-                      setSelectedDay(null);
-                      addForDay(day);
-                    }}
-                  />
-                )}
-              </Show>
+          <Show when={selectedDay()} keyed>
+            {(day) => (
+              <DayDialog
+                date={day}
+                today={today()}
+                occurrences={occurrencesForDay(day)}
+                busyKey={actionKey()}
+                locked={locked()}
+                actionError={actionError()}
+                actionNotice={actionNotice()}
+                onDismissError={() => setActionError(null)}
+                onClose={() => {
+                  setSelectedDay(null);
+                  setActionNotice("");
+                }}
+                onSetStatus={(occurrence, status) => {
+                  void setOccurrenceStatus(occurrence, status);
+                }}
+                onShowDetails={setSelectedOccurrence}
+                onAdd={() => {
+                  setSelectedDay(null);
+                  addForDay(day);
+                }}
+              />
+            )}
+          </Show>
 
-              <Show when={selectedOccurrence()} keyed>
-                {(occurrence) => (
-                  <OccurrenceDialog
-                    occurrence={occurrence}
-                    currency={loadedConfig().currency}
-                    onClose={() => setSelectedOccurrence(null)}
-                    onSaved={async () => {
-                      const dueDate = formatIsoDate(occurrence.dueDate);
-                      setActionError(null);
-                      setActionNotice("");
-                      setActionKey(
-                        `${occurrence.billId}:${occurrence.dueDate}`,
-                      );
+          <Show when={selectedOccurrence()} keyed>
+            {(occurrence) => (
+              <OccurrenceDialog
+                occurrence={occurrence}
+                onClose={() => setSelectedOccurrence(null)}
+                onSaved={async () => {
+                  const dueDate = formatIsoDate(occurrence.dueDate);
+                  setActionError(null);
+                  setActionNotice("");
+                  setActionKey(`${occurrence.billId}:${occurrence.dueDate}`);
 
-                      try {
-                        await refetch();
+                  try {
+                    await refetch();
 
-                        setActionNotice(
-                          occurrences.error
-                            ? `${occurrence.billName} due ${dueDate} was saved, but the calendar could not refresh.`
-                            : `${occurrence.billName} due ${dueDate} updated.`,
-                        );
-                        await new Promise((resolve) =>
-                          setTimeout(resolve, 250),
-                        );
-                      } finally {
-                        setActionKey(null);
-                        setSelectedOccurrence(null);
-                        setSelectedDay(null);
-                      }
-                    }}
-                    onSaveFailed={() => {
-                      void (async () => {
-                        setActionKey(
-                          `${occurrence.billId}:${occurrence.dueDate}`,
-                        );
+                    setActionNotice(
+                      occurrences.error
+                        ? `${occurrence.billName} due ${dueDate} was saved, but the calendar could not refresh.`
+                        : `${occurrence.billName} due ${dueDate} updated.`,
+                    );
+                    await new Promise((resolve) => setTimeout(resolve, 250));
+                  } finally {
+                    setActionKey(null);
+                    setSelectedOccurrence(null);
+                    setSelectedDay(null);
+                  }
+                }}
+                onSaveFailed={() => {
+                  void (async () => {
+                    setActionKey(`${occurrence.billId}:${occurrence.dueDate}`);
 
-                        try {
-                          await refetch();
-                        } finally {
-                          setActionKey(null);
-                        }
-                      })();
-                    }}
-                  />
-                )}
-              </Show>
-            </>
-          )}
+                    try {
+                      await refetch();
+                    } finally {
+                      setActionKey(null);
+                    }
+                  })();
+                }}
+              />
+            )}
+          </Show>
         </Show>
       </Show>
     </section>

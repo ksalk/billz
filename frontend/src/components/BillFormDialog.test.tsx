@@ -16,7 +16,7 @@ vi.mock("../api", async (importOriginal) => {
 const bill: Bill = {
   id: 3,
   name: "Rent",
-  amountMinor: 350_000,
+  amount: "about 3500",
   frequency: "monthly",
   interval: 3,
   startDate: "2026-12-01",
@@ -42,7 +42,6 @@ describe("BillFormDialog", () => {
       <BillFormDialog
         bill={null}
         initialDate="2026-12-10"
-        currency="PLN"
         onClose={() => undefined}
         onSaved={onSaved}
       />
@@ -51,8 +50,8 @@ describe("BillFormDialog", () => {
     fireEvent.input(screen.getByLabelText("Name"), {
       target: { value: "  Netflix  " },
     });
-    fireEvent.input(screen.getByLabelText("Amount (PLN)"), {
-      target: { value: "43,00" },
+    fireEvent.input(screen.getByLabelText("Amount (optional)"), {
+      target: { value: "  about 43,00  " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
 
@@ -60,7 +59,7 @@ describe("BillFormDialog", () => {
       expect(api.createBill).toHaveBeenCalledWith(
         expect.objectContaining({
           name: "Netflix",
-          amountMinor: 4300,
+          amount: "about 43,00",
           frequency: "monthly",
           interval: 1,
           startDate: "2026-12-10",
@@ -77,7 +76,6 @@ describe("BillFormDialog", () => {
     render(() => (
       <BillFormDialog
         bill={bill}
-        currency="PLN"
         onClose={() => undefined}
         onSaved={() => undefined}
       />
@@ -86,6 +84,9 @@ describe("BillFormDialog", () => {
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
       "Rent",
     );
+    expect(
+      (screen.getByLabelText("Amount (optional)") as HTMLInputElement).value,
+    ).toBe("about 3500");
     expect((screen.getByLabelText("Repeats") as HTMLSelectElement).value).toBe(
       "quarterly",
     );
@@ -100,6 +101,7 @@ describe("BillFormDialog", () => {
         3,
         expect.objectContaining({
           name: "Rent updated",
+          amount: "about 3500",
           frequency: "monthly",
           interval: 3,
         }),
@@ -112,7 +114,6 @@ describe("BillFormDialog", () => {
       <BillFormDialog
         bill={null}
         initialDate="2026-12-10"
-        currency="PLN"
         onClose={() => undefined}
         onSaved={() => undefined}
       />
@@ -121,8 +122,8 @@ describe("BillFormDialog", () => {
     fireEvent.input(screen.getByLabelText("Name"), {
       target: { value: "Gym" },
     });
-    fireEvent.input(screen.getByLabelText("Amount (PLN)"), {
-      target: { value: "99" },
+    fireEvent.input(screen.getByLabelText("Amount (optional)"), {
+      target: { value: "~99" },
     });
     fireEvent.change(screen.getByLabelText("Repeats"), {
       target: { value: "custom" },
@@ -145,12 +146,39 @@ describe("BillFormDialog", () => {
     });
   });
 
-  it("blocks invalid amounts before calling the API", async () => {
+  it("allows saving a bill without an amount", async () => {
     render(() => (
       <BillFormDialog
         bill={null}
         initialDate="2026-12-10"
-        currency="PLN"
+        onClose={() => undefined}
+        onSaved={() => undefined}
+      />
+    ));
+
+    fireEvent.input(screen.getByLabelText("Name"), {
+      target: { value: "Water" },
+    });
+    fireEvent.input(screen.getByLabelText("Amount (optional)"), {
+      target: { value: "   " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
+
+    await waitFor(() => {
+      expect(api.createBill).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Water",
+          amount: null,
+        }),
+      );
+    });
+  });
+
+  it("blocks over-long amounts before calling the API", async () => {
+    render(() => (
+      <BillFormDialog
+        bill={null}
+        initialDate="2026-12-10"
         onClose={() => undefined}
         onSaved={() => undefined}
       />
@@ -159,15 +187,13 @@ describe("BillFormDialog", () => {
     fireEvent.input(screen.getByLabelText("Name"), {
       target: { value: "Broken" },
     });
-    fireEvent.input(screen.getByLabelText("Amount (PLN)"), {
-      target: { value: "42.999" },
+    fireEvent.input(screen.getByLabelText("Amount (optional)"), {
+      target: { value: "x".repeat(101) },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
 
     expect(
-      await screen.findByText(
-        "Enter a valid amount within the supported range.",
-      ),
+      await screen.findByText("Amount must be 100 characters or fewer."),
     ).toBeTruthy();
     expect(api.createBill).not.toHaveBeenCalled();
   });
@@ -175,7 +201,7 @@ describe("BillFormDialog", () => {
   it("shows server errors, stays open, and can retry", async () => {
     vi.mocked(api.createBill).mockRejectedValueOnce(
       new api.ApiError(400, "Validation failed", {
-        amountMinor: ["Amount is outside the supported range."],
+        amount: ["Amount must be 100 characters or fewer."],
       }),
     );
     const onSaved = vi.fn();
@@ -184,7 +210,6 @@ describe("BillFormDialog", () => {
       <BillFormDialog
         bill={null}
         initialDate="2026-12-10"
-        currency="PLN"
         onClose={() => undefined}
         onSaved={onSaved}
       />
@@ -193,13 +218,13 @@ describe("BillFormDialog", () => {
     fireEvent.input(screen.getByLabelText("Name"), {
       target: { value: "Too much" },
     });
-    fireEvent.input(screen.getByLabelText("Amount (PLN)"), {
+    fireEvent.input(screen.getByLabelText("Amount (optional)"), {
       target: { value: "100" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
 
     expect(
-      await screen.findByText("Amount is outside the supported range."),
+      await screen.findByText("Amount must be 100 characters or fewer."),
     ).toBeTruthy();
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Add a bill" })).toBeTruthy();

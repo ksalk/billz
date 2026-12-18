@@ -7,11 +7,11 @@ function occurrence(overrides: Partial<Occurrence>): Occurrence {
   return {
     billId: 1,
     billName: "Netflix",
-    amountMinor: 4300,
+    amount: "about 43",
     dueDate: "2026-12-10",
     status: "pending",
     paidOn: null,
-    amountPaidMinor: null,
+    amountPaid: null,
     category: null,
     ...overrides,
   };
@@ -33,7 +33,6 @@ function renderGrid(
       month={new Date(2026, 11, 1)}
       today="2026-12-19"
       occurrences={items}
-      currency="PLN"
       busyKey={options.busyKey ?? null}
       locked={options.locked ?? false}
       onSetStatus={options.onSetStatus ?? (() => undefined)}
@@ -53,8 +52,7 @@ describe("CalendarGrid", () => {
         billName: "Rent",
         status: "paid",
         paidOn: "2026-12-10",
-        amountPaidMinor: 350_000,
-        amountMinor: 350_000,
+        amountPaid: "about 3500",
       }),
     ];
 
@@ -81,8 +79,7 @@ describe("CalendarGrid", () => {
       billName: "Rent",
       status: "paid",
       paidOn: "2026-12-10",
-      amountPaidMinor: 350_000,
-      amountMinor: 350_000,
+      amountPaid: "about 3500",
     });
 
     renderGrid([item], { onSetStatus });
@@ -122,8 +119,7 @@ describe("CalendarGrid", () => {
       billName: "Rent",
       status: "paid",
       paidOn: "2026-12-10",
-      amountPaidMinor: 350_000,
-      amountMinor: 350_000,
+      amountPaid: "about 3500",
     });
 
     renderGrid([item], { onSetStatus });

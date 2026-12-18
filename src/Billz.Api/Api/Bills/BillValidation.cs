@@ -4,7 +4,7 @@ namespace Billz.Api.Api.Bills;
 
 public static class BillValidation
 {
-    public const long MaxAmountMinor = 9_999_999_999;
+    public const int MaxAmountLength = 100;
 
     private static readonly DateOnly MinDate = new(1900, 1, 1);
     private static readonly DateOnly MaxDate = new(2100, 12, 31);
@@ -18,6 +18,13 @@ public static class BillValidation
         };
 
     public static bool IsSupportedDate(DateOnly date) => date >= MinDate && date <= MaxDate;
+
+    public static string? NormalizeAmount(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    public static bool IsValidAmount(string? normalizedAmount) =>
+        normalizedAmount is null
+        || (normalizedAmount.Length > 0 && normalizedAmount.Length <= MaxAmountLength);
 
     public static bool TryParseFrequency(string? value, out BillFrequency frequency)
     {
@@ -52,13 +59,9 @@ public static class BillValidation
             Add("name", "Name must be 120 characters or fewer.");
         }
 
-        if (request.AmountMinor is null)
+        if (!IsValidAmount(NormalizeAmount(request.Amount)))
         {
-            Add("amountMinor", "Amount is required.");
-        }
-        else if (request.AmountMinor is < 0 or > MaxAmountMinor)
-        {
-            Add("amountMinor", "Amount is outside the supported range.");
+            Add("amount", $"Amount must be {MaxAmountLength} characters or fewer.");
         }
 
         if (!TryParseFrequency(request.Frequency, out _))

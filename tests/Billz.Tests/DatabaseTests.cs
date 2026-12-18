@@ -56,7 +56,7 @@ public class DatabaseTests : IClassFixture<BillzWebApplicationFactory>
         var bill = new Bill
         {
             Name = "Rent",
-            AmountMinor = 350_000,
+            Amount = "about 3500",
             Frequency = BillFrequency.Monthly,
             Interval = 1,
             StartDate = new DateOnly(2026, 12, 1),
@@ -76,7 +76,7 @@ public class DatabaseTests : IClassFixture<BillzWebApplicationFactory>
                 DueDate = new DateOnly(2026, 12, 1),
                 Status = BillOccurrenceStatus.Paid,
                 PaidOn = new DateOnly(2026, 12, 2),
-                AmountPaidMinor = 349_900,
+                AmountPaid = "about 3499",
                 CreatedAt = now,
                 UpdatedAt = now,
             }
@@ -96,7 +96,7 @@ public class DatabaseTests : IClassFixture<BillzWebApplicationFactory>
         Assert.Equal(new DateOnly(2026, 12, 1), occurrence.DueDate);
         Assert.Equal(BillOccurrenceStatus.Paid, occurrence.Status);
         Assert.Equal(new DateOnly(2026, 12, 2), occurrence.PaidOn);
-        Assert.Equal(349_900, occurrence.AmountPaidMinor);
+        Assert.Equal("about 3499", occurrence.AmountPaid);
     }
 
     [Theory]
@@ -161,6 +161,38 @@ public class DatabaseTests : IClassFixture<BillzWebApplicationFactory>
     }
 
     [Fact]
+    public async Task PaidOccurrenceWithoutAmountIsAccepted()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<BillzDbContext>();
+        var bill = NewBill("Paid without amount");
+        database.Bills.Add(bill);
+        await database.SaveChangesAsync();
+
+        database.BillOccurrences.Add(
+            new BillOccurrence
+            {
+                BillId = bill.Id,
+                DueDate = bill.StartDate,
+                Status = BillOccurrenceStatus.Paid,
+                PaidOn = bill.StartDate,
+                CreatedAt = now,
+                UpdatedAt = now,
+            }
+        );
+
+        await database.SaveChangesAsync();
+        database.ChangeTracker.Clear();
+
+        var occurrence = await database.BillOccurrences.SingleAsync(
+            item => item.BillId == bill.Id
+        );
+        Assert.Null(occurrence.AmountPaid);
+    }
+
+    [Fact]
     public async Task DeletingBillCascadesToOccurrences()
     {
         var now = DateTimeOffset.UtcNow;
@@ -171,7 +203,7 @@ public class DatabaseTests : IClassFixture<BillzWebApplicationFactory>
         var bill = new Bill
         {
             Name = "Internet",
-            AmountMinor = 7_900,
+            Amount = "about 79",
             Frequency = BillFrequency.Monthly,
             Interval = 1,
             StartDate = new DateOnly(2026, 12, 10),
@@ -209,7 +241,7 @@ public class DatabaseTests : IClassFixture<BillzWebApplicationFactory>
         return new Bill
         {
             Name = name,
-            AmountMinor = 1_000,
+            Amount = "~10",
             Frequency = BillFrequency.Monthly,
             Interval = 1,
             StartDate = new DateOnly(2026, 12, 1),

@@ -125,65 +125,59 @@ export default function BillsPage() {
           when={config()}
           fallback={<p class="loading-state">Loading bills…</p>}
         >
-          {(loadedConfig) => (
-            <Show
-              when={bills()}
-              fallback={<p class="loading-state">Loading bills…</p>}
-            >
-              {(items) => (
-                <Show
-                  when={items().length > 0}
-                  fallback={
-                    <div class="empty-state">
-                      <p class="eyebrow">Empty ledger</p>
-                      <h2>No bills yet</h2>
-                      <p class="muted">
-                        Add rent, subscriptions, insurance, or anything else you
-                        need to remember.
-                      </p>
-                      <button
-                        type="button"
-                        class="button primary"
-                        onClick={openCreate}
-                      >
-                        Add your first bill
-                      </button>
-                    </div>
-                  }
-                >
-                  <div class="bill-table-wrap">
-                    <BillTable
-                      bills={items()}
-                      currency={loadedConfig().currency}
-                      today={today()}
-                      onEdit={(bill) => setEditing(bill)}
-                      onDelete={(bill) => {
-                        setDeleteError(null);
-                        setDeleting(bill);
-                      }}
-                    />
+          <Show
+            when={bills()}
+            fallback={<p class="loading-state">Loading bills…</p>}
+          >
+            {(items) => (
+              <Show
+                when={items().length > 0}
+                fallback={
+                  <div class="empty-state">
+                    <p class="eyebrow">Empty ledger</p>
+                    <h2>No bills yet</h2>
+                    <p class="muted">
+                      Add rent, subscriptions, insurance, or anything else you
+                      need to remember.
+                    </p>
+                    <button
+                      type="button"
+                      class="button primary"
+                      onClick={openCreate}
+                    >
+                      Add your first bill
+                    </button>
                   </div>
-                </Show>
-              )}
-            </Show>
-          )}
+                }
+              >
+                <div class="bill-table-wrap">
+                  <BillTable
+                    bills={items()}
+                    today={today()}
+                    onEdit={(bill) => setEditing(bill)}
+                    onDelete={(bill) => {
+                      setDeleteError(null);
+                      setDeleting(bill);
+                    }}
+                  />
+                </div>
+              </Show>
+            )}
+          </Show>
         </Show>
       </Show>
 
       <Show when={config()}>
-        {(loadedConfig) => (
-          <Show when={editing()} keyed>
-            {(value) => (
-              <BillFormDialog
-                bill={value === "new" ? null : value}
-                initialDate={initialDate()}
-                currency={loadedConfig().currency}
-                onClose={() => setEditing(null)}
-                onSaved={handleSaved}
-              />
-            )}
-          </Show>
-        )}
+        <Show when={editing()} keyed>
+          {(value) => (
+            <BillFormDialog
+              bill={value === "new" ? null : value}
+              initialDate={initialDate()}
+              onClose={() => setEditing(null)}
+              onSaved={handleSaved}
+            />
+          )}
+        </Show>
       </Show>
 
       <Show when={deleting()} keyed>

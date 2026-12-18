@@ -17,7 +17,7 @@ test("adds, edits, pays and deletes a bill", async ({ page }) => {
     addDialog.getByRole("heading", { name: "Add a bill" }),
   ).toBeVisible();
   await addDialog.getByLabel("Name").fill("Rent");
-  await addDialog.getByLabel("Amount (PLN)").fill("3500,00");
+  await addDialog.getByLabel("Amount (optional)").fill("about 3500");
   await addDialog.getByLabel("Category (optional)").fill("Home");
   await expect(addDialog.getByLabel("First due date")).toHaveValue(
     "2026-11-19",
@@ -28,6 +28,7 @@ test("adds, edits, pays and deletes a bill", async ({ page }) => {
   await expect(
     page.getByRole("cell", { name: "Rent", exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("about 3500")).toBeVisible();
   await expect(page.getByText("Monthly on the 19th")).toBeVisible();
   await expect(page.getByText("Home")).toBeVisible();
 
@@ -35,10 +36,10 @@ test("adds, edits, pays and deletes a bill", async ({ page }) => {
   const editDialog = page.getByRole("dialog");
   await expect(editDialog.getByText("Edit bill")).toBeVisible();
   await expect(editDialog.getByRole("heading", { name: "Rent" })).toBeVisible();
-  await editDialog.getByLabel("Amount (PLN)").fill("3600,00");
+  await editDialog.getByLabel("Amount (optional)").fill("~3600");
   await editDialog.getByRole("button", { name: "Save changes" }).click();
   await expect(editDialog).toBeHidden();
-  await expect(page.getByText("PLN 3,600.00")).toBeVisible();
+  await expect(page.getByText("~3600")).toBeVisible();
 
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
   const paidButton = page.getByRole("button", {
@@ -79,7 +80,7 @@ test("shows overdue bills and can skip them", async ({ page, request }) => {
   const created = await request.post("/api/bills", {
     data: {
       name: "Overdue bill",
-      amountMinor: 1200,
+      amount: "~12",
       frequency: "monthly",
       interval: 1,
       startDate: "2026-11-05",
@@ -120,7 +121,7 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
   const created = await request.post("/api/bills", {
     data: {
       name: "Mobile bill",
-      amountMinor: 5000,
+      amount: "about 50",
       frequency: "monthly",
       interval: 1,
       startDate: "2026-11-19",
@@ -198,9 +199,11 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
 
     const detailsDialog = page.getByRole("dialog", { name: "Mobile bill" });
     await expect(detailsDialog.getByLabel("Paid on")).toHaveValue("2026-11-19");
-    await expect(detailsDialog.getByLabel("Amount paid")).toHaveValue("50.00");
+    await expect(
+      detailsDialog.getByLabel("Amount paid (optional)"),
+    ).toHaveValue("about 50");
     await detailsDialog.getByLabel("Paid on").fill("2026-11-18");
-    await detailsDialog.getByLabel("Amount paid").fill("42.50");
+    await detailsDialog.getByLabel("Amount paid (optional)").fill("~42.50");
 
     let releaseRefresh = () => undefined;
     const refreshGate = new Promise<void>((resolve) => {
@@ -232,11 +235,11 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
     const occurrences = (await occurrenceResponse.json()) as Array<{
       billId: number;
       paidOn: string | null;
-      amountPaidMinor: number | null;
+      amountPaid: string | null;
     }>;
     const saved = occurrences.find((item) => item.billId === bill.id);
     expect(saved?.paidOn).toBe("2026-11-18");
-    expect(saved?.amountPaidMinor).toBe(4250);
+    expect(saved?.amountPaid).toBe("~42.50");
 
     await page.getByRole("button", { name: /Open Nov 19, 2026/ }).click();
     const refreshedDay = page.getByRole("dialog");
@@ -248,9 +251,9 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
     await expect(refreshedDetails.getByLabel("Paid on")).toHaveValue(
       "2026-11-18",
     );
-    await expect(refreshedDetails.getByLabel("Amount paid")).toHaveValue(
-      "42.50",
-    );
+    await expect(
+      refreshedDetails.getByLabel("Amount paid (optional)"),
+    ).toHaveValue("~42.50");
     await refreshedDetails
       .getByRole("button", { name: "Close payment dialog" })
       .click();
@@ -287,13 +290,13 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
     const preservedOccurrences = (await preservedResponse.json()) as Array<{
       billId: number;
       paidOn: string | null;
-      amountPaidMinor: number | null;
+      amountPaid: string | null;
     }>;
     const preserved = preservedOccurrences.find(
       (item) => item.billId === bill.id,
     );
     expect(preserved?.paidOn).toBe("2026-11-18");
-    expect(preserved?.amountPaidMinor).toBe(4250);
+    expect(preserved?.amountPaid).toBe("~42.50");
 
     await refreshedDay
       .getByRole("button", { name: "Add bill for this day" })

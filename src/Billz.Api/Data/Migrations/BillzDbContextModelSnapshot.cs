@@ -24,9 +24,10 @@ namespace Billz.Api.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("id");
 
-                    b.Property<long>("AmountMinor")
-                        .HasColumnType("INTEGER")
-                        .HasColumnName("amount_minor");
+                    b.Property<string>("Amount")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("amount");
 
                     b.Property<string>("Category")
                         .HasMaxLength(40)
@@ -74,7 +75,7 @@ namespace Billz.Api.Data.Migrations
 
                     b.ToTable("bills", null, t =>
                         {
-                            t.HasCheckConstraint("ck_bills_amount_minor", "amount_minor >= 0 AND amount_minor <= 9999999999");
+                            t.HasCheckConstraint("ck_bills_amount", "amount IS NULL OR (length(trim(amount, char(9) || char(10) || char(13) || ' ')) > 0 AND length(amount) <= 100)");
 
                             t.HasCheckConstraint("ck_bills_category", "category IS NULL OR length(category) <= 40");
 
@@ -100,9 +101,10 @@ namespace Billz.Api.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("due_date");
 
-                    b.Property<long?>("AmountPaidMinor")
-                        .HasColumnType("INTEGER")
-                        .HasColumnName("amount_paid_minor");
+                    b.Property<string>("AmountPaid")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("amount_paid");
 
                     b.Property<long>("CreatedAt")
                         .HasColumnType("INTEGER")
@@ -129,9 +131,9 @@ namespace Billz.Api.Data.Migrations
 
                     b.ToTable("bill_occurrences", null, t =>
                         {
-                            t.HasCheckConstraint("ck_bill_occurrences_amount_paid_minor", "amount_paid_minor IS NULL OR (amount_paid_minor >= 0 AND amount_paid_minor <= 9999999999)");
+                            t.HasCheckConstraint("ck_bill_occurrences_amount_paid", "amount_paid IS NULL OR (length(trim(amount_paid, char(9) || char(10) || char(13) || ' ')) > 0 AND length(amount_paid) <= 100)");
 
-                            t.HasCheckConstraint("ck_bill_occurrences_paid_fields", "(status = 'paid' AND paid_on IS NOT NULL AND amount_paid_minor IS NOT NULL) OR (status = 'skipped' AND paid_on IS NULL AND amount_paid_minor IS NULL)");
+                            t.HasCheckConstraint("ck_bill_occurrences_paid_fields", "(status = 'paid' AND paid_on IS NOT NULL) OR (status = 'skipped' AND paid_on IS NULL AND amount_paid IS NULL)");
 
                             t.HasCheckConstraint("ck_bill_occurrences_status", "status IN ('paid', 'skipped')");
                         });

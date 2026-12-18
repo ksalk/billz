@@ -20,7 +20,7 @@ public sealed class Bill
 
     public required string Name { get; set; }
 
-    public long AmountMinor { get; set; }
+    public string? Amount { get; set; }
 
     public BillFrequency Frequency { get; set; }
 
@@ -53,7 +53,7 @@ public sealed class BillOccurrence
 
     public DateOnly? PaidOn { get; set; }
 
-    public long? AmountPaidMinor { get; set; }
+    public string? AmountPaid { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 
