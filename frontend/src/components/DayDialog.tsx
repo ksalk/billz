@@ -7,6 +7,7 @@ import {
   occurrenceTileStatus,
   tileStatusLabel,
 } from "./CalendarGrid";
+import { Toast } from "./Toast";
 
 interface DayDialogProps {
   date: Date;
@@ -59,11 +60,9 @@ export function DayDialog(props: DayDialogProps) {
         }
       }}
     >
-      <section class="modal-panel">
-        <p class="sr-only" role="status">
-          {props.actionNotice}
-        </p>
+      <Toast message={props.actionNotice} />
 
+      <section class="modal-panel">
         <header class="modal-head">
           <div>
             <p class="eyebrow">Day</p>
@@ -107,26 +106,37 @@ export function DayDialog(props: DayDialogProps) {
                   `${occurrence().billId}:${occurrence().dueDate}`;
                 const unavailable = () => props.locked || busy();
                 const choose = (target: "paid" | "skipped") => {
-                  if (!unavailable() && occurrence().status === "pending") {
+                  if (unavailable()) {
+                    return;
+                  }
+
+                  const current = occurrence().status;
+
+                  if (current === target) {
+                    props.onSetStatus(occurrence(), "pending");
+                  } else if (current === "pending") {
                     props.onSetStatus(occurrence(), target);
                   }
                 };
                 const statusTitle = (target: "paid" | "skipped") => {
-                  if (occurrence().status === target) {
-                    return `Already marked ${target}`;
+                  const current = occurrence().status;
+
+                  if (current === target) {
+                    return "Click again to mark pending";
                   }
 
-                  if (occurrence().status !== "pending") {
-                    return "Reset first to change status";
+                  if (current !== "pending") {
+                    return `Untick ${
+                      current === "paid" ? "Paid" : "Skipped"
+                    } first to change status`;
                   }
 
                   return undefined;
                 };
-                const reset = () => {
-                  if (!unavailable()) {
-                    props.onSetStatus(occurrence(), "pending");
-                  }
-                };
+                const actionDisabled = (target: "paid" | "skipped") =>
+                  unavailable() ||
+                  (occurrence().status !== "pending" &&
+                    occurrence().status !== target);
 
                 return (
                   <li
@@ -155,9 +165,7 @@ export function DayDialog(props: DayDialogProps) {
                         aria-label={occurrenceActionLabel(occurrence(), "paid")}
                         title={statusTitle("paid")}
                         aria-disabled={
-                          unavailable() || occurrence().status !== "pending"
-                            ? "true"
-                            : undefined
+                          actionDisabled("paid") ? "true" : undefined
                         }
                         onClick={() => choose("paid")}
                       >
@@ -176,27 +184,12 @@ export function DayDialog(props: DayDialogProps) {
                         )}
                         title={statusTitle("skipped")}
                         aria-disabled={
-                          unavailable() || occurrence().status !== "pending"
-                            ? "true"
-                            : undefined
+                          actionDisabled("skipped") ? "true" : undefined
                         }
                         onClick={() => choose("skipped")}
                       >
                         Skipped
                       </button>
-                      <Show when={occurrence().status !== "pending"}>
-                        <button
-                          type="button"
-                          class="button ghost compact"
-                          aria-label={`Reset ${occurrence().billName} due ${formatIsoDate(
-                            occurrence().dueDate,
-                          )} to pending`}
-                          aria-disabled={unavailable() ? "true" : undefined}
-                          onClick={reset}
-                        >
-                          Reset
-                        </button>
-                      </Show>
                       <button
                         type="button"
                         class="button ghost compact"

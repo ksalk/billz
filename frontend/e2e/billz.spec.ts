@@ -47,14 +47,18 @@ test("adds, edits, pays and deletes a bill", async ({ page }) => {
   await expect(paidButton).toBeVisible();
   await paidButton.click();
   await expect(page.getByRole("group", { name: /Rent, .*Paid/ })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Rent due Nov 19, 2026 marked paid.",
+  );
 
   await page.clock.fastForward(900);
-  await page
-    .getByRole("button", { name: "Reset Rent due Nov 19, 2026 to pending" })
-    .click();
+  await paidButton.click();
   await expect(
     page.getByRole("group", { name: /Rent, .*Pending/ }),
   ).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Rent due Nov 19, 2026 marked pending.",
+  );
   await page.clock.fastForward(900);
   await paidButton.click();
   await expect(page.getByRole("group", { name: /Rent, .*Paid/ })).toBeVisible();
@@ -184,6 +188,9 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
     await expect(mobilePaid).toBeVisible();
     await mobilePaid.click();
     await expect(mobilePaid).toHaveAttribute("aria-pressed", "true");
+    await expect(dayDialog.getByRole("status")).toContainText(
+      "Mobile bill due Nov 19, 2026 marked paid.",
+    );
 
     await dayDialog
       .getByRole("button", { name: /Details for Mobile bill due/ })
@@ -254,7 +261,8 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
     const activeSkipped = refreshedDay.getByRole("button", {
       name: /Mark Mobile bill due .* as skipped/,
     });
-    await expect(activePaid).toHaveAttribute("aria-disabled", "true");
+    await expect(activePaid).toHaveAttribute("aria-pressed", "true");
+    await expect(activePaid).not.toHaveAttribute("aria-disabled", "true");
     await expect(activeSkipped).toHaveAttribute("aria-disabled", "true");
 
     let occurrenceWrites = 0;
@@ -267,7 +275,6 @@ test("calendar remains usable at mobile width", async ({ page, request }) => {
       }
     };
     page.on("request", countOccurrenceWrites);
-    await activePaid.dispatchEvent("click");
     await activeSkipped.dispatchEvent("click");
     await page.waitForTimeout(100);
     page.off("request", countOccurrenceWrites);

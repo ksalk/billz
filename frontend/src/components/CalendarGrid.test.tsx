@@ -75,7 +75,7 @@ describe("CalendarGrid", () => {
     expect(screen.queryByRole("button", { name: /Reset Netflix/ })).toBeNull();
   });
 
-  it("resets a handled occurrence with the explicit Reset control", () => {
+  it("toggles a paid occurrence back to pending through its active action", () => {
     const onSetStatus = vi.fn();
     const item = occurrence({
       billName: "Rent",
@@ -87,16 +87,36 @@ describe("CalendarGrid", () => {
 
     renderGrid([item], { onSetStatus });
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Reset Rent due .* to pending/,
-      }),
-    );
+    const paidButton = screen.getByRole("button", {
+      name: /Mark Rent due .* as paid/,
+    });
+
+    expect(paidButton.getAttribute("aria-pressed")).toBe("true");
+    expect(paidButton.getAttribute("aria-disabled")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reset Rent/ })).toBeNull();
+
+    fireEvent.click(paidButton);
 
     expect(onSetStatus).toHaveBeenCalledWith(item, "pending");
   });
 
-  it("marks the current status unavailable", () => {
+  it("toggles a skipped occurrence back to pending through its active action", () => {
+    const onSetStatus = vi.fn();
+    const item = occurrence({ billName: "Rent", status: "skipped" });
+
+    renderGrid([item], { onSetStatus });
+
+    const skippedButton = screen.getByRole("button", {
+      name: /Mark Rent due .* as skipped/,
+    });
+
+    expect(skippedButton.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(skippedButton);
+
+    expect(onSetStatus).toHaveBeenCalledWith(item, "pending");
+  });
+
+  it("keeps the opposite action unavailable while a status is active", () => {
     const onSetStatus = vi.fn();
     const item = occurrence({
       billName: "Rent",
@@ -115,10 +135,12 @@ describe("CalendarGrid", () => {
       name: /Mark Rent due .* as skipped/,
     });
 
-    expect(paidButton.getAttribute("aria-disabled")).toBe("true");
+    expect(paidButton.getAttribute("aria-disabled")).toBeNull();
     expect(skippedButton.getAttribute("aria-disabled")).toBe("true");
+    expect(skippedButton.getAttribute("title")).toBe(
+      "Untick Paid first to change status",
+    );
 
-    fireEvent.click(paidButton);
     fireEvent.click(skippedButton);
 
     expect(onSetStatus).not.toHaveBeenCalled();

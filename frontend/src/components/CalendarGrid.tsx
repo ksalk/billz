@@ -155,29 +155,37 @@ export function CalendarGrid(props: CalendarGridProps) {
                         `${occurrence().billId}:${occurrence().dueDate}`;
                       const unavailable = () => props.locked || busy();
                       const choose = (target: "paid" | "skipped") => {
-                        if (
-                          !unavailable() &&
-                          occurrence().status === "pending"
-                        ) {
+                        if (unavailable()) {
+                          return;
+                        }
+
+                        const current = occurrence().status;
+
+                        if (current === target) {
+                          props.onSetStatus(occurrence(), "pending");
+                        } else if (current === "pending") {
                           props.onSetStatus(occurrence(), target);
                         }
                       };
                       const statusTitle = (target: "paid" | "skipped") => {
-                        if (occurrence().status === target) {
-                          return `Already marked ${target}`;
+                        const current = occurrence().status;
+
+                        if (current === target) {
+                          return "Click again to mark pending";
                         }
 
-                        if (occurrence().status !== "pending") {
-                          return "Reset first to change status";
+                        if (current !== "pending") {
+                          return `Untick ${
+                            current === "paid" ? "Paid" : "Skipped"
+                          } first to change status`;
                         }
 
                         return undefined;
                       };
-                      const reset = () => {
-                        if (!unavailable()) {
-                          props.onSetStatus(occurrence(), "pending");
-                        }
-                      };
+                      const actionDisabled = (target: "paid" | "skipped") =>
+                        unavailable() ||
+                        (occurrence().status !== "pending" &&
+                          occurrence().status !== target);
 
                       return (
                         <fieldset
@@ -217,10 +225,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                               )}
                               title={statusTitle("paid")}
                               aria-disabled={
-                                unavailable() ||
-                                occurrence().status !== "pending"
-                                  ? "true"
-                                  : undefined
+                                actionDisabled("paid") ? "true" : undefined
                               }
                               onClick={() => choose("paid")}
                             >
@@ -239,30 +244,13 @@ export function CalendarGrid(props: CalendarGridProps) {
                               )}
                               title={statusTitle("skipped")}
                               aria-disabled={
-                                unavailable() ||
-                                occurrence().status !== "pending"
-                                  ? "true"
-                                  : undefined
+                                actionDisabled("skipped") ? "true" : undefined
                               }
                               onClick={() => choose("skipped")}
                             >
                               Skipped
                             </button>
                           </div>
-
-                          <Show when={occurrence().status !== "pending"}>
-                            <button
-                              type="button"
-                              class="tile-reset"
-                              aria-label={`Reset ${occurrence().billName} due ${formatIsoDate(
-                                occurrence().dueDate,
-                              )} to pending`}
-                              aria-disabled={unavailable() ? "true" : undefined}
-                              onClick={reset}
-                            >
-                              Reset
-                            </button>
-                          </Show>
                         </fieldset>
                       );
                     }}

@@ -96,13 +96,13 @@ describe("CalendarPage payment actions", () => {
     expect(
       await screen.findByRole("group", { name: /Rent, .*Paid/ }),
     ).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain(
-      "Rent due Nov 30, 2026 marked paid.",
-    );
+    const toast = screen.getByRole("status");
+    expect(toast.textContent).toContain("Rent due Nov 30, 2026 marked paid.");
+    expect(toast.classList.contains("is-visible")).toBe(true);
     expect(document.activeElement).toBe(paidButton);
   });
 
-  it("resets a paid tile with the explicit Reset control", async () => {
+  it("toggles a paid tile back to pending by clicking Paid again", async () => {
     current = {
       ...baseOccurrence,
       status: "paid",
@@ -112,11 +112,11 @@ describe("CalendarPage payment actions", () => {
 
     renderPage();
 
-    const resetButton = await screen.findByRole("button", {
-      name: /Reset Rent due .* to pending/,
+    const paidButton = await screen.findByRole("button", {
+      name: /Mark Rent due .* as paid/,
     });
-    resetButton.focus();
-    fireEvent.click(resetButton);
+    paidButton.focus();
+    fireEvent.click(paidButton);
 
     await waitFor(() => {
       expect(api.resetOccurrence).toHaveBeenCalledWith(1, "2026-11-30");
@@ -125,13 +125,15 @@ describe("CalendarPage payment actions", () => {
     expect(
       await screen.findByRole("group", { name: /Rent, .*Pending/ }),
     ).toBeTruthy();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: /Open Nov 30, 2026/ }),
+    const toast = screen.getByRole("status");
+    expect(toast.textContent).toContain(
+      "Rent due Nov 30, 2026 marked pending.",
     );
+    expect(toast.classList.contains("is-visible")).toBe(true);
+    expect(document.activeElement).toBe(paidButton);
   });
 
-  it("does not overwrite a paid occurrence when Paid is clicked again", async () => {
+  it("keeps the opposite action disabled while a paid occurrence is active", async () => {
     current = {
       ...baseOccurrence,
       status: "paid",
@@ -147,10 +149,9 @@ describe("CalendarPage payment actions", () => {
     const skippedButton = screen.getByRole("button", {
       name: /Mark Rent due .* as skipped/,
     });
-    expect(paidButton.getAttribute("aria-disabled")).toBe("true");
+    expect(paidButton.getAttribute("aria-disabled")).toBeNull();
     expect(skippedButton.getAttribute("aria-disabled")).toBe("true");
 
-    fireEvent.click(paidButton);
     fireEvent.click(skippedButton);
 
     expect(api.saveOccurrence).not.toHaveBeenCalled();
@@ -161,20 +162,18 @@ describe("CalendarPage payment actions", () => {
   it("ignores a second action during the post-action lock", async () => {
     renderPage();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Mark Rent due .* as paid/ }),
-    );
+    const paidButton = await screen.findByRole("button", {
+      name: /Mark Rent due .* as paid/,
+    });
+    fireEvent.click(paidButton);
 
     expect(
       await screen.findByRole("group", { name: /Rent, .*Paid/ }),
     ).toBeTruthy();
 
-    const resetButton = screen.getByRole("button", {
-      name: /Reset Rent due .* to pending/,
-    });
-    expect(resetButton.getAttribute("aria-disabled")).toBe("true");
+    expect(paidButton.getAttribute("aria-disabled")).toBe("true");
 
-    fireEvent.click(resetButton);
+    fireEvent.click(paidButton);
 
     expect(api.saveOccurrence).toHaveBeenCalledTimes(1);
     expect(api.resetOccurrence).not.toHaveBeenCalled();

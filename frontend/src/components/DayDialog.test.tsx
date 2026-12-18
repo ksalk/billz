@@ -23,6 +23,7 @@ function renderDialog(
     ) => void;
     onShowDetails?: (occurrence: Occurrence) => void;
     actionError?: string | null;
+    actionNotice?: string;
     onDismissError?: () => void;
     locked?: boolean;
   } = {},
@@ -40,7 +41,7 @@ function renderDialog(
       busyKey={null}
       locked={options.locked ?? false}
       actionError={options.actionError ?? null}
-      actionNotice=""
+      actionNotice={options.actionNotice ?? ""}
       onDismissError={onDismissError}
       onClose={() => undefined}
       onSetStatus={onSetStatus}
@@ -67,18 +68,24 @@ describe("DayDialog", () => {
     expect(onSetStatus).toHaveBeenCalledWith(occurrence, "skipped");
   });
 
-  it("resets a handled occurrence with the explicit Reset button", () => {
+  it("toggles a handled occurrence back to pending through its active action", () => {
     const paid = { ...occurrence, status: "paid" as const };
     const { onSetStatus } = renderDialog(paid);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Reset Rent due .* to pending/ }),
-    );
+    const paidButton = screen.getByRole("button", {
+      name: /Mark Rent due .* as paid/,
+    });
+
+    expect(paidButton.getAttribute("aria-pressed")).toBe("true");
+    expect(paidButton.getAttribute("aria-disabled")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reset Rent/ })).toBeNull();
+
+    fireEvent.click(paidButton);
 
     expect(onSetStatus).toHaveBeenCalledWith(paid, "pending");
   });
 
-  it("marks the current status unavailable", () => {
+  it("keeps the opposite action unavailable while a status is active", () => {
     const paid = { ...occurrence, status: "paid" as const };
     const { onSetStatus } = renderDialog(paid);
 
@@ -89,10 +96,9 @@ describe("DayDialog", () => {
       name: /Mark Rent due .* as skipped/,
     });
 
-    expect(paidButton.getAttribute("aria-disabled")).toBe("true");
+    expect(paidButton.getAttribute("aria-disabled")).toBeNull();
     expect(skippedButton.getAttribute("aria-disabled")).toBe("true");
 
-    fireEvent.click(paidButton);
     fireEvent.click(skippedButton);
 
     expect(onSetStatus).not.toHaveBeenCalled();
@@ -106,6 +112,16 @@ describe("DayDialog", () => {
     );
 
     expect(onShowDetails).toHaveBeenCalledWith(occurrence);
+  });
+
+  it("shows an action notice as a visible toast", () => {
+    renderDialog(occurrence, {
+      actionNotice: "Rent due Dec 1, 2026 marked paid.",
+    });
+
+    const toast = screen.getByRole("status");
+    expect(toast.textContent).toBe("Rent due Dec 1, 2026 marked paid.");
+    expect(toast.classList.contains("is-visible")).toBe(true);
   });
 
   it("shows and dismisses action errors", () => {

@@ -20,9 +20,9 @@ what was actually paid or skipped.
   shorter months, including leap-year February.
 - Mark an occurrence paid or skipped directly from its calendar tile on larger
   screens, or from the day list on phones. Quick actions record today's date and
-  the current bill amount; use Reset to return a handled occurrence to pending.
-  Use Details in the day list to change the paid date or amount. Payment history
-  stays visible after a schedule edit.
+  the current bill amount; click the active Paid or Skipped action again to
+  return a handled occurrence to pending. Use Details in the day list to change
+  the paid date or amount. Payment history stays visible after a schedule edit.
 - Optional category and free-text notes per bill.
 - Single currency configured for the deployment, with locale-aware formatting.
 - One SQLite database file and one container; no external services or background

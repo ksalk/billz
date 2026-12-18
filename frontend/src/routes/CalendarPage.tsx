@@ -13,6 +13,7 @@ import {
 import { CalendarGrid } from "../components/CalendarGrid";
 import { DayDialog } from "../components/DayDialog";
 import { OccurrenceDialog } from "../components/OccurrenceDialog";
+import { Toast } from "../components/Toast";
 import {
   addMonths,
   calendarRange,
@@ -123,18 +124,8 @@ export default function CalendarPage() {
             ? `${occurrence.billName} due ${dueDate} marked paid.`
             : status === "skipped"
               ? `${occurrence.billName} due ${dueDate} marked skipped.`
-              : `${occurrence.billName} due ${dueDate} reset.`,
+              : `${occurrence.billName} due ${dueDate} marked pending.`,
         );
-      }
-
-      if (status === "pending" && !occurrences.error) {
-        const selector = selectedDay()
-          ? '[aria-label="Close day dialog"]'
-          : `[data-calendar-date="${occurrence.dueDate}"]`;
-
-        setTimeout(() => {
-          document.querySelector<HTMLElement>(selector)?.focus();
-        }, 0);
       }
 
       setCooldown(true);
@@ -164,9 +155,7 @@ export default function CalendarPage() {
   return (
     <section class="page">
       <Show when={!selectedDay()}>
-        <p class="sr-only" role="status">
-          {actionNotice()}
-        </p>
+        <Toast message={actionNotice()} />
       </Show>
 
       <header class="page-head">
